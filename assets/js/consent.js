@@ -7,7 +7,7 @@
 
   var me = document.currentScript;
   var GA_ID = me ? (me.getAttribute('data-ga-id') || '').trim() : '';
-  var KEY = 'nsl-analytics-consent'; // 'granted' or 'denied'
+  var KEY = 'nsl-cookie-consent-v2'; // 'granted' or 'denied'. New name = everyone is asked again (ad measurement added Dec 2026)
 
   var banner = document.getElementById('cookie-banner');
   var settingsLinks = document.querySelectorAll('[data-cookie-settings]');
@@ -18,6 +18,9 @@
     return;
   }
 
+  // Remove the earlier analytics-only choice
+  try { window.localStorage.removeItem('nsl-analytics-consent'); } catch (e) { /* nothing stored */ }
+
   function getChoice() {
     try { return window.localStorage.getItem(KEY); } catch (e) { return null; }
   }
@@ -27,13 +30,21 @@
 
   var loaded = false;
   function loadAnalytics() {
-    if (loaded) return;
+    if (loaded) { // accepted again after withdrawing on the same page
+      window['ga-disable-' + GA_ID] = false;
+      window.gtag('consent', 'update', { analytics_storage: 'granted', ad_storage: 'granted', ad_user_data: 'granted' });
+      return;
+    }
     loaded = true;
     window['ga-disable-' + GA_ID] = false;
     window.dataLayer = window.dataLayer || [];
     window.gtag = function () { window.dataLayer.push(arguments); };
     window.gtag('js', new Date());
-    window.gtag('config', GA_ID);
+    // Measurement only: no personalised advertising
+    window.gtag('consent', 'default', {
+      analytics_storage: 'granted', ad_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'denied'
+    });
+    window.gtag('config', GA_ID, { allow_google_signals: false, allow_ad_personalization_signals: false });
     var s = document.createElement('script');
     s.async = true;
     s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(GA_ID);
@@ -61,10 +72,12 @@
   // Stop analytics and remove its cookies if consent is withdrawn
   function stopAnalytics() {
     window['ga-disable-' + GA_ID] = true;
+    if (loaded) window.gtag('consent', 'update', { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied' });
     var host = location.hostname.replace(/^www\./, '');
     document.cookie.split(';').forEach(function (c) {
       var name = c.split('=')[0].trim();
-      if (name === '_ga' || name.indexOf('_ga_') === 0 || name === '_gid' || name === '_gat') {
+      if (name === '_ga' || name.indexOf('_ga_') === 0 || name === '_gid' || name === '_gat' ||
+          name.indexOf('_gcl_') === 0 || name.indexOf('_gac_') === 0) {
         ['', host, '.' + host, location.hostname].forEach(function (domain) {
           document.cookie = name + '=; Max-Age=0; path=/' + (domain ? '; domain=' + domain : '');
         });
