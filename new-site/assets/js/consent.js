@@ -40,6 +40,24 @@
     document.head.appendChild(s);
   }
 
+  // Enquiry events: clicks on the email address, the telephone number and "Get in touch" buttons.
+  // Sent only while analytics is switched on with consent. No email address or number is sent.
+  document.addEventListener('click', function (e) {
+    if (!loaded || window['ga-disable-' + GA_ID] || typeof window.gtag !== 'function') return;
+    var a = e.target.closest ? e.target.closest('a[href]') : null;
+    if (!a) return;
+    var href = a.getAttribute('href') || '';
+    var section = a.closest('section, footer, header');
+    var params = {
+      link_text: (a.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 60),
+      page_section: section ? (section.id || section.tagName.toLowerCase()) : 'page'
+    };
+    // For email and telephone links, send only where on the page the click happened
+    if (href.indexOf('mailto:') === 0) window.gtag('event', 'contact_email_click', { page_section: params.page_section });
+    else if (href.indexOf('tel:') === 0) window.gtag('event', 'contact_phone_click', { page_section: params.page_section });
+    else if (href === '#contact' || /index\.html#contact$/.test(href)) window.gtag('event', 'get_in_touch_click', params);
+  });
+
   // Stop analytics and remove its cookies if consent is withdrawn
   function stopAnalytics() {
     window['ga-disable-' + GA_ID] = true;
