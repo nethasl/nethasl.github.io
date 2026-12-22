@@ -574,6 +574,9 @@ section[id] { scroll-margin-top: calc(var(--header-h) - 1px); }
 .step p { font-size: var(--fs-body); margin: 0; color: var(--cream); }
 .step-num { display: block; font-family: var(--font-head); font-style: italic; font-size: 3rem; line-height: 1; color: var(--mustard-soft); }
 .steps-cta { margin-top: clamp(32px, 4vw, 48px); justify-content: center; }
+/* Section-end buttons on the orange band: same outlined style, in cream */
+.section-band .btn-outline { color: var(--cream); border-color: var(--cream); }
+@media (hover: hover) { .section-band .btn-outline:hover { background: var(--cream); border-color: var(--cream); color: var(--rug-dark); } }
 
 
 /* ---------- Contact (dark walnut) ---------- */
